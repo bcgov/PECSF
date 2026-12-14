@@ -13,6 +13,7 @@ use App\Models\BusinessUnit;
 use App\Models\Region;
 use App\Models\Department;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\BankDepositFormController;
 use Illuminate\Support\Facades\Auth;
 use App\Models\BankDepositFormOrganizations;
 use App\Models\BankDepositFormAttachments;
@@ -53,19 +54,19 @@ class EventSubmissionQueueController extends Controller
                 ]);
             }
             else if($form->organization_code == "RET"){
-                $count = BankDepositForm::where("organization_code","RET")->count() + 1;
-                $zeroes = 3 - strlen($count);
-                $id = "R".date("y");
-                for($i = 0; $i<$zeroes;$i++){
-                    $id.= "0";
-                }
-                $id .= $count;
-                BankDepositForm::find($request->submission_id)->update([
+                // Keep the R-prefixed PECSF ID assigned when the form was submitted/updated.
+                // Only assign one if the form somehow has none, using the same campaign-year
+                // based sequence as BankDepositFormController::assign_pecsf_id().
+                $data = [
                     'approved' => $request->status,
-                    'pecsf_id' => $id,
                     'approved_by_id' =>  Auth::id(),
                     'approved_at' => now(),
-                ]);
+                ];
+                if (strtoupper(substr((string) $form->pecsf_id, 0, 1)) != 'R') {
+                    $data['pecsf_id'] = (new BankDepositFormController())->assign_pecsf_id(
+                                            $form->campaign_year_id, $form->organization_code, $form->event_type);
+                }
+                BankDepositForm::find($request->submission_id)->update($data);
             }
 
 
