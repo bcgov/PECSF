@@ -103,6 +103,14 @@ RUN apt-get update && apt-get install -y $PHPIZE_DEPS \
     && apt-get purge -y --auto-remove $PHPIZE_DEPS \
     && rm -rf /var/lib/apt/lists/* /tmp/pear
 
+# Trust SwissSign RSA TLS Root CA 2022 - 1, the root behind the ODS API's
+# (analytics-api.psa.gov.bc.ca) certificate. Debian 13's ca-certificates
+# (20250419+deb13u1) lacks it, so PHP curl fails with cURL error 60.
+# SHA-256 19:31:44:F4:31:E0:FD:DB:74:07:17:D4:DE:92:6A:57:11:33:88:4B:43:60:D3:0E:27:29:13:CB:E6:60:CE:41
+# Remove once the base image's ca-certificates includes this root.
+COPY server_files/certs/swisssign-rsa-tls-root-ca-2022-1.crt /usr/local/share/ca-certificates/
+RUN update-ca-certificates
+
 COPY --chown=www-data:www-data --from=composer /app /var/www/html
 
 
