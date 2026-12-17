@@ -21,10 +21,11 @@ RUN chgrp -R 0 /app && \
 #
 # Floats to the latest 8.3.x patch release. It only updates when the image is rebuilt with
 # a fresh base layer (docker build --pull), so the check below fails the build if the base is stale.
-# Minimum PHP is 8.3.37 (phpAfterShell CVE-2026-126714). See docs/security/php-cve-tracking.md.
+# Minimum PHP is 8.3.38 (2026-12-17 release: mod_php CVE-2026-150630 / CVE-2026-151113).
+# See docs/security/php-cve-tracking.md.
 FROM php:8.3-apache
 
-ARG MIN_PHP_VERSION=8.3.37
+ARG MIN_PHP_VERSION=8.3.38
 RUN php -r 'exit(version_compare(PHP_VERSION, getenv("MIN_PHP_VERSION"), ">=") ? 0 : 1);' \
     || { echo "PHP $(php -r 'echo PHP_VERSION;') is older than required ${MIN_PHP_VERSION}. Rebuild with --pull --no-cache." >&2; exit 1; }
 
